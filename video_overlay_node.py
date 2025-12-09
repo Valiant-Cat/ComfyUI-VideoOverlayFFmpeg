@@ -464,9 +464,31 @@ class VideoOverlayNode:
             ffmpeg.run(output_stream, overwrite_output=True, capture_stderr=True, quiet=True)
             
             print(f"[VideoOverlay] ✓ 合成完成: {output_filename}")
-            
-            # 返回相对于output目录的路径，这样ComfyUI可以正确预览
-            return {"ui": {"videos": [output_filename]}, "result": (output_path,)}
+
+            # 获取视频帧率信息
+            try:
+                probe = ffmpeg.probe(output_path)
+                video_info = next(s for s in probe['streams'] if s['codec_type'] == 'video')
+                fps_str = video_info.get('r_frame_rate', '24/1')
+                num, denom = map(int, fps_str.split('/'))
+                frame_rate = num / denom if denom != 0 else 24.0
+            except:
+                frame_rate = 24.0
+
+            # 返回与 VideoCombine 一致的格式
+            return {
+                "ui": {
+                    "gifs": [{
+                        "type": "output",
+                        "format": "video/h264-mp4",
+                        "filename": output_filename,
+                        "fullpath": output_path,
+                        "subfolder": "",
+                        "frame_rate": frame_rate
+                    }]
+                },
+                "result": (output_path,)
+            }
             
         except ffmpeg.Error as e:
             error_msg = e.stderr.decode('utf-8') if e.stderr else str(e)
@@ -1125,7 +1147,30 @@ class VideoOverlayWithSubtitlesNode:
 
             print(f"[VideoOverlay] ✓ 合成完成: {output_filename}")
 
-            return {"ui": {"videos": [output_filename]}, "result": (output_path,)}
+            # 获取视频帧率信息
+            try:
+                probe = ffmpeg.probe(output_path)
+                video_info = next(s for s in probe['streams'] if s['codec_type'] == 'video')
+                fps_str = video_info.get('r_frame_rate', '24/1')
+                num, denom = map(int, fps_str.split('/'))
+                frame_rate = num / denom if denom != 0 else 24.0
+            except:
+                frame_rate = 24.0
+
+            # 返回与 VideoCombine 一致的格式
+            return {
+                "ui": {
+                    "gifs": [{
+                        "type": "output",
+                        "format": "video/h264-mp4",
+                        "filename": output_filename,
+                        "fullpath": output_path,
+                        "subfolder": "",
+                        "frame_rate": frame_rate
+                    }]
+                },
+                "result": (output_path,)
+            }
 
         except ffmpeg.Error as e:
             error_msg = e.stderr.decode('utf-8') if e.stderr else str(e)
